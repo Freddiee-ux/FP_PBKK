@@ -3,7 +3,9 @@
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
-$routes->get('/', 'Home::index');
+// Public catalog
+$routes->get('/', 'CatalogController::index');
+$routes->get('tenants/(:segment)', 'CatalogController::show/$1');
 
 // Auth
 $routes->post('register', 'AuthController::register');
@@ -11,6 +13,27 @@ $routes->get('login', 'AuthController::loginForm');
 $routes->post('login', 'AuthController::login');
 $routes->post('logout', 'AuthController::logout');
 $routes->get('me', 'AuthController::me', ['filter' => 'auth']);
+
+// Payment webhook (CSRF excluded in Config\Filters)
+$routes->post('webhooks/payment', 'WebhookController::payment');
+
+// Customer
+$routes->group('', ['filter' => ['auth', 'role:CUSTOMER']], static function (RouteCollection $routes) {
+    $routes->get('cart', 'CartController::index');
+    $routes->post('cart', 'CartController::add');
+    $routes->patch('cart/(:num)', 'CartController::update/$1');
+    $routes->delete('cart/(:num)', 'CartController::remove/$1');
+    $routes->delete('cart', 'CartController::clear');
+
+    $routes->post('checkout', 'CheckoutController::checkout');
+    $routes->post('pay/(:segment)/simulate', 'PaymentController::simulate/$1');
+
+    $routes->get('orders', 'Customer\OrderController::index');
+    $routes->get('orders/(:segment)', 'Customer\OrderController::show/$1');
+    $routes->get('orders/(:segment)/qr.svg', 'Customer\OrderController::qrSvg/$1');
+    $routes->post('orders/(:segment)/cancel', 'Customer\OrderController::cancel/$1');
+    $routes->post('orders/(:segment)/payments', 'Customer\OrderController::newPaymentAttempt/$1');
+});
 
 // Admin (Super Admin only)
 $routes->group('admin', ['filter' => ['auth', 'role:SUPER_ADMIN']], static function (RouteCollection $routes) {
@@ -22,6 +45,11 @@ $routes->group('admin', ['filter' => ['auth', 'role:SUPER_ADMIN']], static funct
     $routes->get('users', 'Admin\UserController::index');
     $routes->post('users/(:num)/activate', 'Admin\UserController::activate/$1');
     $routes->post('users/(:num)/deactivate', 'Admin\UserController::deactivate/$1');
+
+    $routes->get('refunds', 'Admin\RefundController::index');
+    $routes->post('refunds/(:num)/process', 'Admin\RefundController::process/$1');
+    $routes->post('refunds/(:num)/fail', 'Admin\RefundController::markFailed/$1');
+    $routes->post('refunds/(:num)/retry', 'Admin\RefundController::retry/$1');
 });
 
 // Merchant only
@@ -44,7 +72,22 @@ $routes->group('merchant', ['filter' => ['auth', 'role:MERCHANT', 'merchant']], 
 });
 
 // Merchant + Staff
-$routes->group('merchant', ['filter' => ['auth', 'role:MERCHANT,STAFF', 'merchant']], static function (RouteCollection $routes) {
-    $routes->get('inventory', 'Merchant\InventoryController::index');
-    $routes->put('inventory/(:num)', 'Merchant\InventoryController::update/$1');
+$routes->group('', ['filter' => ['auth', 'role:MERCHANT,STAFF', 'merchant']], static function (RouteCollection $routes) {
+    $routes->get('merchant/inventory', 'Merchant\InventoryController::index');
+    $routes->put('merchant/inventory/(:num)', 'Merchant\InventoryController::update/$1');
+
+    $routes->get('kitchen/board', 'Kitchen\BoardController::index');
+    $routes->post('kitchen/orders/(:num)/start', 'Kitchen\BoardController::start/$1');
+    $routes->post('kitchen/orders/(:num)/ready', 'Kitchen\BoardController::ready/$1');
+    $routes->post('kitchen/orders/(:num)/reject', 'Kitchen\BoardController::reject/$1');
+
+    $routes->get('cashier/pending', 'Kitchen\CashierController::pending');
+    $routes->post('cashier/orders/(:num)/confirm', 'Kitchen\CashierController::confirm/$1');
+
+    $routes->post('pickup/redeem', 'Kitchen\PickupController::redeem');
+
+    $routes->get('merchant/refunds', 'Merchant\RefundController::index');
+    $routes->post('merchant/refunds/(:num)/process', 'Merchant\RefundController::process/$1');
+    $routes->post('merchant/refunds/(:num)/fail', 'Merchant\RefundController::markFailed/$1');
+    $routes->post('merchant/refunds/(:num)/retry', 'Merchant\RefundController::retry/$1');
 });

@@ -144,4 +144,114 @@ class InventoryService extends BaseService
             return $after;
         });
     }
+
+    /**
+     * Reserve portions at checkout (caller must wrap in transaction).
+     *
+     * @param list<array{inventory_id: int, quantity: int}> $items
+     */
+    public function reserve(array $items): void
+    {
+        usort($items, static fn (array $a, array $b): int => $a['inventory_id'] <=> $b['inventory_id']);
+        $now = now_wib()->toDateTimeString();
+
+        foreach ($items as $item) {
+            $qty = (int) $item['quantity'];
+            $inv = (int) $item['inventory_id'];
+            $this->db->query(
+                'UPDATE menu_inventory_daily SET reserved_qty = reserved_qty + ?, updated_at = ? '
+                . 'WHERE id = ? AND (daily_stock - reserved_qty - sold_qty - waste_qty) >= ?',
+                [$qty, $now, $inv, $qty]
+            );
+
+            if ($this->db->affectedRows() !== 1) {
+                throw new AppError('Stok tidak cukup', 422);
+            }
+        }
+    }
+
+    public function release(int $orderId): void
+    {
+        $now = now_wib()->toDateTimeString();
+        foreach ($this->orderItemsSorted($orderId) as $item) {
+            $qty = (int) $item['quantity'];
+            $inv = (int) $item['inventory_id'];
+            $this->db->query(
+                'UPDATE menu_inventory_daily SET reserved_qty = reserved_qty - ?, updated_at = ? '
+                . 'WHERE id = ? AND reserved_qty >= ?',
+                [$qty, $now, $inv, $qty]
+            );
+            $this->assertOneRow('release', $orderId, $inv);
+        }
+    }
+
+    public function sell(int $orderId): void
+    {
+        $now = now_wib()->toDateTimeString();
+        foreach ($this->orderItemsSorted($orderId) as $item) {
+            $qty = (int) $item['quantity'];
+            $inv = (int) $item['inventory_id'];
+            $this->db->query(
+                'UPDATE menu_inventory_daily SET reserved_qty = reserved_qty - ?, sold_qty = sold_qty + ?, updated_at = ? '
+                . 'WHERE id = ? AND reserved_qty >= ?',
+                [$qty, $qty, $now, $inv, $qty]
+            );
+            $this->assertOneRow('sell', $orderId, $inv);
+        }
+    }
+
+    public function returnToStock(int $orderId): void
+    {
+        $now = now_wib()->toDateTimeString();
+        foreach ($this->orderItemsSorted($orderId) as $item) {
+            $qty = (int) $item['quantity'];
+            $inv = (int) $item['inventory_id'];
+            $this->db->query(
+                'UPDATE menu_inventory_daily SET sold_qty = sold_qty - ?, updated_at = ? '
+                . 'WHERE id = ? AND sold_qty >= ?',
+                [$qty, $now, $inv, $qty]
+            );
+            $this->assertOneRow('returnToStock', $orderId, $inv);
+        }
+    }
+
+    public function markWaste(int $orderId): void
+    {
+        $now = now_wib()->toDateTimeString();
+        foreach ($this->orderItemsSorted($orderId) as $item) {
+            $qty = (int) $item['quantity'];
+            $inv = (int) $item['inventory_id'];
+            $this->db->query(
+                'UPDATE menu_inventory_daily SET sold_qty = sold_qty - ?, waste_qty = waste_qty + ?, updated_at = ? '
+                . 'WHERE id = ? AND sold_qty >= ?',
+                [$qty, $qty, $now, $inv, $qty]
+            );
+            $this->assertOneRow('markWaste', $orderId, $inv);
+        }
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function orderItemsSorted(int $orderId): array
+    {
+        return $this->db->table('order_items')
+            ->select('inventory_id, quantity')
+            ->where('order_id', $orderId)
+            ->orderBy('inventory_id', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
+
+    private function assertOneRow(string $op, int $orderId, int $invId): void
+    {
+        if ($this->db->affectedRows() !== 1) {
+            log_message('critical', 'Inventory invariant failure on {op} for order {order} inv {inv}', [
+                'op'    => $op,
+                'order' => $orderId,
+                'inv'   => $invId,
+            ]);
+            throw new \RuntimeException("Inventory invariant failed on {$op}");
+        }
+    }
 }

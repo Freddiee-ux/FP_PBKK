@@ -90,6 +90,27 @@ abstract class ApiTestCase extends CIUnitTestCase
             ->delete($uri);
     }
 
+    protected function postJsonAs(?string $email, string $uri, array $params = []): TestResponse
+    {
+        \Config\Services::resetSingle('security');
+        return $this->withSession($this->sessionFor($email))
+            ->withHeaders(['X-CSRF-TOKEN' => $this->csrfToken, 'Content-Type' => 'application/json'])
+            ->withBody(json_encode($params))
+            ->post($uri);
+    }
+
+    protected function postWebhook(string $rawBody, ?string $signature): TestResponse
+    {
+        \Config\Services::resetSingle('security');
+        $headers = ['Content-Type' => 'application/json'];
+        if ($signature !== null) {
+            $headers['X-Signature'] = $signature;
+        }
+        return $this->withHeaders($headers)
+            ->withBody($rawBody)
+            ->post('/webhooks/payment');
+    }
+
     protected function getAs(?string $email, string $uri): TestResponse
     {
         return $this->withSession($this->sessionFor($email))->get($uri);
