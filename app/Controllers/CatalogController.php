@@ -73,9 +73,17 @@ class CatalogController extends ApiController
             }
             unset($menu);
 
+            $categories = $db->table('menu_categories')
+                ->select('id, name, slug, sort_order')
+                ->orderBy('sort_order', 'ASC')
+                ->orderBy('name', 'ASC')
+                ->get()
+                ->getResultArray();
+
             return $this->respond([
-                'tenants' => $merchants,
-                'menus'   => $menus,
+                'tenants'    => $merchants,
+                'menus'      => $menus,
+                'categories' => $categories,
             ]);
         });
     }

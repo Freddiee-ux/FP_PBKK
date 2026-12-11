@@ -111,3 +111,7 @@ vendor/
 
 # Visual Studio Code
 .vscode/
+
+# design-taste-frontend checker output
+.taste-skill/
+public/.taste-skill/

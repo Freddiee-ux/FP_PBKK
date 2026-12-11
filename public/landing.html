@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="id" data-type="software" data-radius="round" data-ground="sky" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Antrenol: pre-order makanan untuk kantin dengan banyak tenant</title>
+<meta name="description" content="Pelanggan memesan dari tenant kantin lewat ponsel, membayar online atau tunai, lalu mengambil pesanan dengan kode saat dapur menandainya siap.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Antrenol: pesan makanan kantin tanpa antre">
+<meta property="og:description" content="Pesan dari tenant kantin, bayar online atau di kasir, ambil dengan kode 6 karakter saat pesanan siap.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f7f9f8">
+<!-- <link rel="canonical" href="https://[domain Antrenol]/"> : canonical waits for the client's domain -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #f7f9f8; --p-surface: #ebf0ee; --p-ink: #06525c; --p-muted: #2f737d;
+  --p-accent: #06525c; --p-accent-ink: #f7f9f8; --p-action: #06525c; --p-action-ink: #f7f9f8;
+  --p-inv-bg: #06525c; --p-inv-surface: #205d66; --p-inv-ink: #f7f9f8; --p-inv-muted: #c1d0d2;
+  --p-inv-accent: #f7f9f8; --p-inv-accent-ink: #06525c; --p-inv-action: #f7f9f8; --p-inv-action-ink: #06525c;
+  --font-display: "Host Grotesk", system-ui, sans-serif;
+  --font-text: "Host Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.04em;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/window/fragment.css">
+<link rel="stylesheet" href="assets/ui/notify/fragment.css">
+<link rel="stylesheet" href="assets/ui/checklist/fragment.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/letters-assemble/moment.js">
+<link rel="modulepreload" href="assets/moments/line-carries-colour/moment.js">
+<!-- page CSS: only what sits inside a visual, the app-frame recipe and one --p-h per card group -->
+<style>
+  /* the hero window: the customer's order screen (Antrenol's own UI as live HTML) */
+  .hero__window { background: radial-gradient(120% 90% at 30% 110%, #9fd2cf 0 30%, transparent 62%), radial-gradient(90% 80% at 85% 0%, #cfe6f2 0 35%, transparent 70%), linear-gradient(160deg, #e3efee, #b9d8db); }
+  .aw { --fx-bg: #ffffff; --fx-ink: #10292d; --fx-muted: #5d7276; --fx-accent: #06525c; --fx-accent-ink: #ffffff;
+        background: var(--u-bg); border: 1px solid var(--u-border); border-radius: 16px; box-shadow: var(--u-shadow); overflow: hidden; font: 400 13px/1.4 var(--font-text); color: var(--u-ink); }
+  .aw__bar { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; border-bottom: 1px solid var(--u-line); color: var(--u-muted); }
+  .aw__bar b { color: var(--u-ink); font-weight: 500; } .aw__bar .sp { flex: 1; }
+  .aw__body { display: grid; grid-template-columns: 250px 1fr; min-height: 420px; }
+  .aw__list { border-right: 1px solid var(--u-line); padding: 10px; display: grid; align-content: start; gap: 2px; }
+  .aw__q { height: 34px; margin-bottom: 6px; border-radius: 9px; background: var(--u-fill-2); display: flex; align-items: center; padding: 0 10px; color: var(--u-muted); }
+  .aw__t { display: grid; grid-template-columns: 34px 1fr auto; gap: 1px 10px; padding: 9px 8px; border-radius: 9px; align-items: center; }
+  .aw__t.is-on { background: var(--u-fill-2); }
+  .aw__t img { grid-row: 1 / span 2; width: 34px; height: 34px; border-radius: 8px; object-fit: cover; }
+  .aw__t b { font-weight: 500; } .aw__t time { color: var(--u-muted); font-size: 12px; }
+  .aw__t span { grid-column: 2 / -1; color: var(--u-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .aw__main { padding: 16px 20px; display: grid; align-content: start; gap: 12px; min-width: 0; }
+  .aw__head { display: flex; align-items: baseline; gap: 10px; }
+  .aw__head b { font: 500 15px/1.3 var(--font-text); } .aw__head .sp { flex: 1; }
+  .aw__code { font-family: var(--font-mono); font-size: 12px; color: var(--u-muted); }
+  .aw__steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .aw__step { border-top: 2px solid var(--u-line); padding: 8px 2px 0; display: grid; gap: 2px; }
+  .aw__step b { font-weight: 500; } .aw__step small { color: var(--u-muted); font-size: 12px; }
+  .aw__step.is-now, .aw__step.is-done { border-top-color: var(--u-accent); }
+  .aw__step i { width: 8px; height: 8px; border-radius: 50%; background: var(--u-fill-3); display: inline-block; margin-right: 6px; }
+  .aw__step.is-done i, .aw__step.is-now i { background: var(--u-accent); }
+  .aw__pick { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 12px; background: var(--u-fill); }
+  .aw__pick strong { display: block; font: 500 22px/1.15 var(--font-mono); letter-spacing: .06em; }
+  .aw__pick small { color: var(--u-muted); font-size: 12px; }
+  .aw__qr { width: 64px; height: 64px; background: #fff; border-radius: 6px; padding: 4px; box-shadow: inset 0 0 0 1px var(--u-line); }
+  .aw__items { display: grid; gap: 6px; }
+  .aw__items div { display: flex; gap: 8px; } .aw__items div span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .aw__items em { color: var(--u-muted); font-style: normal; }
+  @media (max-width: 1279px) { .aw__body { grid-template-columns: 1fr; } .aw__list { display: none; } }
+  @media (max-width: 639px) { .aw__bar .sp ~ span { display: none; } .aw__main { padding: 12px 14px; gap: 10px; } .aw__step small { display: none; } .aw__items { display: none; } }
+
+  /* app-frame recipe (sections-library.md) */
+  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+  @media (max-width: 1023px) {
+    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .app > .app__pane--list { max-height: 252px; }
+    .app > .app__pane--list::after { display: none; }
+    .app .ui-win__side { display: none; }
+    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+  }
+  @media (max-width: 639px) {
+    .app.ui { grid-template-rows: minmax(0, 1fr); }
+    .app > .app__pane--list { display: none; }
+    .app > .app__pane + .app__pane { border-top: 0; }
+  }
+  /* the open order in the kitchen (inside the app frame) */
+  .ko { padding: 18px 22px; display: grid; gap: 14px; font: 400 13px/1.45 var(--font-text); color: var(--u-ink); }
+  .ko__head { display: flex; align-items: center; gap: 10px; }
+  .ko__head b { font: 500 16px/1.3 var(--font-text); }
+  .ko__code { font-family: var(--font-mono); font-size: 12px; color: var(--u-muted); }
+  .ko__row { display: grid; grid-template-columns: 52px 1fr auto; gap: 4px 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--u-line); }
+  .ko__row img { grid-row: 1 / span 2; width: 52px; height: 52px; border-radius: 10px; object-fit: cover; }
+  .ko__row b { font-weight: 500; } .ko__row span { color: var(--u-muted); } .ko__row .q { font: 500 15px/1 var(--font-mono); grid-row: 1 / span 2; grid-column: 3; }
+  .ko__note { grid-column: 2 / -1; color: var(--u-text-2); }
+  .ko__meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .ko__meta div { background: var(--u-fill); border-radius: 10px; padding: 10px 12px; display: grid; gap: 2px; }
+  .ko__meta small { color: var(--u-muted); font-size: 12px; } .ko__meta b { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .ko__acts { display: flex; gap: 8px; }
+
+  /* feature cards: one --p-h for the group */
+  #fitur .panel { --p-h: clamp(300px, calc(100svh - 440px), 400px); }
+  @media (max-width: 639px) { #fitur .panel { --p-h: 140px; } }
+  .mn { --fx-bg: #ffffff; padding: 6px; display: grid; gap: 2px; width: 100%; }
+  .mn__r { display: grid; grid-template-columns: 44px 1fr auto; gap: 1px 12px; align-items: center; padding: 8px 10px; border-radius: 10px; font: 400 13px/1.35 var(--font-text); color: var(--u-ink); }
+  .mn__r img { grid-row: 1 / span 2; width: 44px; height: 44px; border-radius: 9px; object-fit: cover; }
+  .mn__r b { font-weight: 500; } .mn__r span { color: var(--u-muted); font-variant-numeric: tabular-nums; }
+  .mn__r em { grid-row: 1 / span 2; grid-column: 3; font-style: normal; font-size: 12px; padding: 3px 8px; border-radius: 99px; background: var(--u-fill-2); }
+  .mn__r.is-low em { background: var(--u-tint); color: var(--u-accent-text); }
+  .mn__r.is-out { opacity: .55; }
+  .pay { --fx-bg: #ffffff; padding: 16px; display: grid; gap: 10px; width: 100%; font: 400 13px/1.4 var(--font-text); color: var(--u-ink); }
+  .pay__opt { display: grid; grid-template-columns: 18px 1fr auto; gap: 2px 10px; align-items: center; padding: 12px; border: 1px solid var(--u-line); border-radius: 10px; }
+  .pay__opt i { grid-row: 1 / span 2; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--u-line-2); }
+  .pay__opt.is-on { border-color: var(--u-accent); } .pay__opt.is-on i { box-shadow: inset 0 0 0 5px var(--u-accent); }
+  .pay__opt b { font-weight: 500; } .pay__opt span { grid-column: 2; color: var(--u-muted); font-size: 12px; }
+  .pay__opt strong { grid-row: 1 / span 2; grid-column: 3; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .pay__timer { display: flex; justify-content: space-between; color: var(--u-muted); font-size: 12px; padding: 0 2px; }
+  .pay__timer b { color: var(--u-ink); font: 500 12px/1 var(--font-mono); }
+
+  /* steps: photographs in the panels */
+  #cara .panel { --p-h: 380px; }
+  @media (max-width: 639px) { #cara .panel { --p-h: max(200px, calc((200svh - 850px) / 3)); } }
+  #janji .mo-la__sub { max-width: 52ch; }
+  /* body text in the ink: this palette's grey reads 5.1:1, under the 7:1 running text needs */
+  .hero--centred .hero__lead, #janji .mo-la__sub { color: var(--ink); }
+  .card { --c-text: var(--ink); }
+  /* the name across the .wrap: Host Grotesk's capitals rise past a .86 line */
+  .close__word { line-height: 1; }
+  .hero h1 .mark { width: .62em; height: .62em; vertical-align: -.02em; }
+  @media (min-width: 640px) and (max-width: 1023px) { #fitur .panel { --p-h: max(240px, calc(205svh - 1700px)); } #cara { --h: 2; } #cara .panel { --p-h: max(300px, calc((200svh - 790px) / 3)); } }
+  @media (min-width: 1024px) and (max-width: 1279px) { #cara .grid > .span-4 { grid-column: span 4; } #cara .panel { --p-h: 240px; } #faq .span-5 { grid-column: span 4; } #faq .faq { grid-column: 6 / -1; } }
+  @media (max-width: 639px) { #janji .mo-la__type { font-size: 20vw; } .hero .pill { display: none; } .hero--centred { padding-bottom: 160px; } }
+  /* the stacked kitchen list shows its first four rows; the rest would sit clipped under the open order */
+  @media (max-width: 1023px) { .app .ui-win__row:nth-child(n+5) { display: none; } }
+  .faq__pic { margin-top: var(--s-5); aspect-ratio: 4 / 3; }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    #faq .span-5 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); align-content: start; }
+    #faq .span-5 > :not(.faq__pic) { grid-column: 1; }
+    #faq .span-5 > h2 { grid-column: 1 / -1; }
+    #faq .faq__pic { grid-column: 2; grid-row: 2 / span 2; margin-top: 0; aspect-ratio: 16 / 9; align-self: start; }
+    #janji .mo-la__type { font-size: 14.5vw; }
+  }
+  /* the moment's inset stage: a gutter that reads as a gutter on a tablet too */
+  /* a short screen: the order window keeps its code and steps, the item lines go */
+  @media (max-height: 820px) and (min-width: 640px) { .aw__items, .aw__head, .aw__step small { display: none; } }
+  #cara { --mo-gap: clamp(16px, 1.6vw, 24px); }
+  @media (max-width: 639px) { .faq__pic { display: block; aspect-ratio: 1; } }
+</style>
+</head>
+<body>
+<!-- type: software
+     deal: hero centred, nav nav-centre, close close-word, footer footer-columns, rhythm surface-pairs, buttons tonal, mark dots,
+           palette teal-on-paper, pairing host, radius round (consumer app), lit ground sky, effect grain-gradient in the hero frame,
+           card grounds: none fit the grain family, so the panels take the lit ground plain
+     moments: letters-assemble in #janji (the promise in five words builds itself), line-carries-colour in #cara (the steps arrive on their own ground) -->
+
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Lompat ke isi</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>Antrenol</a>
+    <nav class="nav__links" aria-label="Utama">
+      <div class="nav__item"><a class="nav__link" href="#dapur">Dapur</a></div>
+      <div class="nav__item"><a class="nav__link" href="#fitur">Fitur</a></div>
+      <div class="nav__item"><a class="nav__link" href="#cara">Langkah</a></div>
+      <div class="nav__item"><a class="nav__link" href="#faq">Pertanyaan</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="/masuk">Masuk</a>
+      <a class="btn btn--primary" href="/menu">Pesan makanan</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="#cara"><span>Bayar dalam 15 menit</span><span class="muted">3 langkah</span></a>
+        <h1 id="hero-h"><span class="mark" data-mark="dots" aria-hidden="true"></span> Pesan makanan kantin tanpa antre</h1>
+        <p class="hero__lead">Pilih menu dari tenant kantin, bayar online atau di kasir, lalu ambil saat statusnya Siap dengan kode 6 karakter.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/menu">Pesan makanan</a><a class="btn btn--secondary" href="#dapur">Lihat papan dapur</a></div>
+      </div>
+      <div class="hero__window" data-fx="grain-gradient" data-fx-seed="7" role="img" aria-label="Layar pesanan Antrenol: pesanan bakso berubah dari Dibayar ke Dimasak, dengan kode ambil K7Q2MD">
+        <div class="ly-piece aw ui" aria-hidden="true">
+          <div class="aw__bar"><span class="ui-dots"><i></i><i></i><i></i></span><span><b>Pesanan saya</b></span><span class="sp"></span><span>Kedai Bakso Maju · Kios B-02</span></div>
+          <div class="aw__body">
+            <div class="aw__list">
+              <div class="aw__q">Cari pesanan</div>
+              <div class="aw__t is-on"><img src="assets/img/thumb-f141518916.jpg" width="128" height="128" alt="" loading="lazy" decoding="async"><b>Kedai Bakso Maju</b><time>11:52</time><span>2 Bakso urat, 1 Es jeruk</span></div>
+              <div class="aw__t"><img src="assets/img/thumb-f98641632.jpg" width="128" height="128" alt="" loading="lazy" decoding="async"><b>Warung Nusantara</b><time>Kemarin</time><span>Selesai · Nasi goreng spesial</span></div>
+              <div class="aw__t"><img src="assets/img/thumb-f142508353.jpg" width="128" height="128" alt="" loading="lazy" decoding="async"><b>Mie Pak Darto</b><time>Senin</time><span>Selesai · Mie ayam</span></div>
+            </div>
+            <div class="aw__main" data-ly-steps="900">
+              <div class="aw__head"><b>Kedai Bakso Maju</b><span class="aw__code">FO-261211-4C1A9</span><span class="sp"></span><span class="ui-chip">Tunai</span></div>
+              <div class="aw__steps">
+                <div class="aw__step is-done"><b><i></i>Dibayar</b><small>11:52, kasir</small></div>
+                <div class="aw__step is-now" data-step><b><i></i>Dimasak</b><small>sejak 11:54</small></div>
+                <div class="aw__step"><b><i></i>Siap</b><small>perkiraan 12:04</small></div>
+              </div>
+              <div class="aw__pick" data-step>
+                <div><small>Kode ambil, tunjukkan di kios</small><strong>K7Q2MD</strong></div>
+                <svg class="aw__qr" viewBox="0 0 21 21" shape-rendering="crispEdges"><path fill="#10292d" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zM15 1v5h5V1zM16 2h3v3h-3zM0 14h7v7H0zM1 15v5h5v-5zM2 16h3v3H2zM8 0h2v1H8zM11 1h2v2h-2zM9 3h1v2H9zM8 6h1v1H8zM10 6h2v2h-2zM12 8h2v1h-2zM8 8h2v2H8zM0 8h2v1H0zM3 8h3v1H3zM1 10h2v2H1zM5 10h2v1H5zM15 8h2v2h-2zM18 8h3v1h-3zM19 10h2v3h-2zM16 11h2v1h-2zM9 11h3v1H9zM13 10h1v3h-1zM8 13h2v2H8zM11 14h3v1h-3zM15 13h2v2h-2zM18 14h1v2h-1zM9 16h1v3H9zM11 17h2v1h-2zM14 16h2v2h-2zM17 17h2v1h-2zM12 19h3v2h-3zM16 19h1v2h-1zM19 19h2v2h-2zM10 20h1v1h-1z"/></svg>
+              </div>
+              <div class="aw__items" data-step>
+                <div><span>2×</span><span>Bakso urat <em>· tanpa seledri</em></span><span>Rp30.000</span></div>
+                <div><span>1×</span><span>Es jeruk</span><span>Rp12.000</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="dapur" aria-labelledby="dapur-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="dapur-h">Pesanan masuk ke papan dapur tenant</h2>
+        <div class="span-6 start-7 stack-4">
+          <p>Pesanan yang sudah dibayar langsung masuk antrean. Staf menandai Dimasak, lalu Siap, dan pelanggan melihat statusnya berubah di ponselnya.</p>
+          <p><a class="link" href="#cara">Lihat langkah pesan</a></p>
+        </div>
+      </div>
+      <div class="ui app fill" role="img" aria-label="Papan dapur Antrenol: daftar pesanan masuk dengan status Dibayar, Dimasak dan Siap, di samping detail pesanan FO-261211-4C1A9" data-ui-pause-host>
+        <div class="app__pane app__pane--list">
+          <div class="ui ui-panel ui-win" data-ui="window" data-open="Dibayar" data-work="Dimasak" data-done="Siap">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb"><span class="mark" data-mark="dots" aria-hidden="true" style="width:14px;height:14px"></span>Dapur <i>/</i> <b>Antrean</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Cari</span><span class="ui-kbd">/</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 9h3l1 1.5h3l1-1.5h3"/><path d="M2.5 9 4 3.5h8L13.5 9v3.5h-11z"/></svg>Dibayar<em>4</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Dimasak<em>2</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Siap<em>3</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h6"/></svg>Kasir<em>1</em></span>
+                <span class="ui-win__label">Tenant</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Kedai Bakso Maju</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>Pelanggan</span><span>Pesanan</span><span>Status</span><span>Tunggu</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">RA</span><span class="ui-win__who">Rani A.</span><span class="ui-win__sub">2 Bakso urat · 1 Es jeruk</span><span class="ui-win__st" data-st>Dibayar</span><span class="ui-win__age">2m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">DP</span><span class="ui-win__who">Dimas P.</span><span class="ui-win__sub">1 Mie ayam bakso</span><span class="ui-win__st" data-st>Dibayar</span><span class="ui-win__age">4m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">SN</span><span class="ui-win__who">Sekar N.</span><span class="ui-win__sub">3 Bakso urat · tanpa mie</span><span class="ui-win__st" data-st>Dibayar</span><span class="ui-win__age">5m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">YH</span><span class="ui-win__who">Yoga H.</span><span class="ui-win__sub">1 Bakso urat · 2 Es teh</span><span class="ui-win__st is-you" data-st>Tunai</span><span class="ui-win__age">6m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">LM</span><span class="ui-win__who">Laras M.</span><span class="ui-win__sub">2 Mie ayam · pedas</span><span class="ui-win__st is-done" data-st>Siap</span><span class="ui-win__age">9m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">FK</span><span class="ui-win__who">Fajar K.</span><span class="ui-win__sub">1 Bakso urat</span><span class="ui-win__st is-done" data-st>Siap</span><span class="ui-win__age">11m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">AW</span><span class="ui-win__who">Ayu W.</span><span class="ui-win__sub">2 Es jeruk</span><span class="ui-win__st is-done" data-st>Siap</span><span class="ui-win__age">13m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">BS</span><span class="ui-win__who">Bayu S.</span><span class="ui-win__sub">1 Mie ayam · 1 Es teh</span><span class="ui-win__st is-done" data-st>Siap</span><span class="ui-win__age">15m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">NI</span><span class="ui-win__who">Nadia I.</span><span class="ui-win__sub">2 Bakso urat</span><span class="ui-win__st is-done" data-st>Siap</span><span class="ui-win__age">18m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">GT</span><span class="ui-win__who">Galih T.</span><span class="ui-win__sub">1 Bakso urat · 1 Es jeruk</span><span class="ui-win__st is-done" data-st>Siap</span><span class="ui-win__age">21m</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open">
+          <div class="ui ui-panel ko">
+            <div class="ko__head"><span class="ui-avatar ui-avatar--md" data-tone="1">RA</span><div><b>Rani A.</b><br><span class="ko__code">FO-261211-4C1A9 · dibayar tunai 11:52</span></div><span class="ui-spacer"></span><span class="ui-chip ui-chip--accent">Dibayar</span></div>
+            <div>
+              <div class="ko__row"><img src="assets/img/thumb-f141518916.jpg" width="128" height="128" alt="" loading="lazy" decoding="async"><b>Bakso urat</b><span>Rp15.000 · masak 10 menit</span><span class="q">2×</span><span class="ko__note">Catatan: tanpa seledri, kuah dipisah</span></div>
+              <div class="ko__row"><img src="assets/img/thumb-f98884869.jpg" width="128" height="128" alt="" loading="lazy" decoding="async"><b>Es jeruk</b><span>Rp12.000 · masak 5 menit</span><span class="q">1×</span></div>
+            </div>
+            <div class="ko__meta">
+              <div><small>Perkiraan siap</small><b>12:04</b></div>
+              <div><small>Sedang dimasak</small><b>1 pesanan</b></div>
+              <div><small>Total</small><b>Rp42.000</b></div>
+            </div>
+            <div class="ko__acts"><span class="ui-btn">Mulai masak</span><span class="ui-btn ui-btn--ghost">Tolak pesanan</span></div>
+            <div class="ko__row"><img src="assets/img/thumb-f114844479.jpg" width="128" height="128" alt="" loading="lazy" decoding="async"><b>Berikutnya: Dimas P.</b><span>FO-261211-7D0E2 · 1 Mie ayam bakso</span><span class="q">4m</span></div>
+            <div class="ko__row"><img src="assets/img/thumb-f92269947.jpg" width="128" height="128" alt="" loading="lazy" decoding="async"><b>Sekar N.</b><span>FO-261211-81B4F · 3 Bakso urat</span><span class="q">5m</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="janji" data-moment="letters-assemble" data-moment-opts='{"to": 0.75}' aria-labelledby="janji-h">
+    <div class="wrap">
+      <h2 class="mo-la__type" id="janji-h">Pesan makanan dulu, ambil nanti</h2>
+      <p class="mo-la__sub t-lead">Antrenol menghitung perkiraan siap dari waktu masak menu terlama, ditambah 2 menit untuk setiap pesanan lain yang sedang dimasak.</p>
+    </div>
+  </section>
+
+  <section class="section g2" id="fitur" aria-labelledby="fitur-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="fitur-h">Yang dikerjakan Antrenol. <span class="muted">Dari daftar menu sampai uang kembali.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6 m-nolift">
+            <h3>Menampilkan sisa porsi tiap menu</h3>
+            <p>Stok harian dibuat ulang setiap pagi. Menu yang habis tidak bisa masuk keranjang.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:40px;--ay-sm:16px">
+                <div class="ui ui-panel mn" role="img" aria-label="Daftar menu dengan sisa porsi: nasi goreng 7, mie ayam 2, bakso urat 12, es teh habis">
+                  <div class="mn__r"><img src="assets/img/thumb-f98641632.jpg" width="128" height="128" alt="" loading="lazy" decoding="async"><b>Nasi goreng spesial</b><span>Rp15.000</span><em>Sisa 7</em></div>
+                  <div class="mn__r is-low"><img src="assets/img/thumb-f142508353.jpg" width="128" height="128" alt="" loading="lazy" decoding="async"><b>Mie ayam</b><span>Rp14.000</span><em>Sisa 2</em></div>
+                  <div class="mn__r"><img src="assets/img/thumb-f141518916.jpg" width="128" height="128" alt="" loading="lazy" decoding="async"><b>Bakso urat</b><span>Rp15.000</span><em>Sisa 12</em></div>
+                  <div class="mn__r is-out"><img src="assets/img/thumb-f98884869.jpg" width="128" height="128" alt="" loading="lazy" decoding="async"><b>Es teh manis</b><span>Rp12.000</span><em>Habis</em></div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6 m-nolift">
+            <h3>Menerima bayar online atau di kasir tenant</h3>
+            <p>Pesanan tunai menunggu konfirmasi kasir. Lewat 15 menit, porsinya kembali ke stok.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:360px;--ax:max(24px, 50% - 180px);--ay:40px;--ay-sm:16px">
+                <div class="ui ui-panel pay" role="img" aria-label="Pilihan pembayaran: online atau tunai di kasir, sisa waktu bayar 14:21">
+                  <div class="pay__opt is-on"><i></i><b>Bayar online</b><span>Langsung masuk antrean dapur</span><strong>Rp42.000</strong></div>
+                  <div class="pay__opt"><i></i><b>Tunai di kasir</b><span>Kasir Kios B-02 mengonfirmasi</span><strong>Rp42.000</strong></div>
+                  <div class="pay__timer"><span>Sisa waktu bayar</span><b>14:21</b></div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6 m-nolift">
+          <h3>Memberi kode ambil 6 karakter</h3>
+          <p>Kode dan QR muncul setelah bayar. Kode yang sudah dipakai di kios tidak berlaku lagi.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:max(16px, calc(100% - 200px));--ay-sm:16px" data-ui-loop>
+              <div class="ui ui-notify" data-ui="notify" role="img" aria-label="Notifikasi Antrenol: pesanan siap diambil dengan kode K7Q2MD">
+                <ul class="ui-notify__list" data-notify-list>
+                  <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Pesanan kamu siap<time>baru saja</time></span><span class="ui-note__body">Kedai Bakso Maju · kode K7Q2MD</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Lihat QR</span></li>
+                  <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="5">KB</span><span class="ui-note__text"><span class="ui-note__title">Dapur mulai memasak<time>8m</time></span><span class="ui-note__body">Perkiraan siap pukul 12:04</span></span></li>
+                  <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Pembayaran diterima<time>10m</time></span><span class="ui-note__body">Rp42.000 tunai, dikonfirmasi kasir</span></span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6 m-nolift">
+          <h3>Mengembalikan uang pelanggan bila ditolak</h3>
+          <p>Saat dapur menolak pesanan yang sudah dibayar, refund dibuat otomatis dan bisa dilacak.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:360px;--ax:max(24px, 50% - 180px);--ay:40px;--ay-sm:16px">
+              <div class="ui ui-panel ui-checks" data-ui="checklist" role="img" aria-label="Refund pesanan FO-261211-2A9C3: tiga dari empat langkah selesai">
+                <div class="ui-checks__head"><div class="ui-title">Refund FO-261211-2A9C3</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>3 dari 4</div></div>
+                <div class="ui-checks__bar"><i data-checks-bar style="--k:0.75"></i></div>
+                <ul class="ui-checks__list">
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Ditolak dapur: bahan habis</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Refund Rp27.000 dibuat</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Porsi kembali ke stok</span></li>
+                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Diproses admin</span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="cara" style="--hm: 2" data-moment="line-carries-colour" data-moment-opts='{"from": "base"}' aria-labelledby="cara-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="cara-h">Pesan dalam 3 langkah</h2>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-4 m-nolift">
+          <span class="step-num">1</span>
+          <h3>Pilih menu satu tenant</h3>
+          <p>Sampai 10 porsi per menu, dengan catatan untuk dapur.</p>
+          <div class="panel"><img class="frame__img" src="assets/img/photo-f98641632-960.jpg" srcset="assets/img/photo-f98641632-500.jpg 500w, assets/img/photo-f98641632-960.jpg 960w" sizes="(max-width: 1023px) 100vw, 560px" width="960" height="662" alt="Nasi goreng dengan telur ceplok, kerupuk dan irisan mentimun" loading="lazy" decoding="async" data-source="stand-in" data-subject="nasi goreng"></div>
+        </article>
+        <article class="card card--row card--open span-4 m-nolift">
+          <span class="step-num">2</span>
+          <h3>Bayar dalam 15 menit</h3>
+          <p>Bayar online, atau pilih tunai dan bayar di kasir tenant.</p>
+          <div class="panel"><img class="frame__img" src="assets/img/photo-f1752757-960.jpg" srcset="assets/img/photo-f1752757-500.jpg 500w, assets/img/photo-f1752757-960.jpg 960w, assets/img/photo-f1752757.jpg 1280w" sizes="(max-width: 639px) 342px, (max-width: 1023px) 704px, 520px" width="1280" height="960" alt="Segelas es teh dengan es batu" loading="lazy" decoding="async" data-source="stand-in" data-subject="es teh"></div>
+        </article>
+        <article class="card card--row card--open span-4 m-nolift">
+          <span class="step-num">3</span>
+          <h3>Ambil saat statusnya Siap</h3>
+          <p>Tunjukkan kode di kios. Lewat 60 menit, pesanan ditandai tidak diambil.</p>
+          <div class="panel"><img class="frame__img" src="assets/img/photo-f141518916-960.jpg" srcset="assets/img/photo-f141518916-500.jpg 500w, assets/img/photo-f141518916-960.jpg 960w, assets/img/photo-f141518916.jpg 1280w" sizes="(max-width: 1023px) 100vw, 680px" width="1280" height="719" alt="Semangkuk bakso dengan bihun dan tahu goreng di meja kayu" loading="lazy" decoding="async" data-source="stand-in" data-subject="bakso"></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq" style="--hm: 2" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="faq-h">Pertanyaan pelanggan dan tenant</h2>
+          <p>Jawaban singkat sebelum pesanan pertama atau sebelum membuka kios di Antrenol.</p>
+          <p><a class="link" href="mailto:halo@antrenol.example">Email tim Antrenol</a></p>
+          <div class="frame frame--photo faq__pic"><img class="frame__img" src="assets/img/photo-f155853463-500.jpg" srcset="assets/img/photo-f155853463-500.jpg 500w, assets/img/photo-f155853463-960.jpg 960w" sizes="(max-width: 639px) 342px, 519px" width="960" height="993" alt="Nasi campur dengan sayur, tempe goreng, ikan dan sambal di atas daun pisang" loading="lazy" decoding="async" data-source="stand-in" data-subject="nasi campur"></div>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>Bisa pesan dari dua tenant sekaligus?</h3><p>Belum. Satu keranjang berisi menu dari satu tenant. Selesaikan pesanan pertama, lalu buat pesanan baru.</p></div>
+          <div class="faq__item"><h3>Apa yang terjadi lewat 15 menit?</h3><p>Pesanan yang belum dibayar kedaluwarsa dan porsinya dilepas ke stok. Kamu bisa memesan lagi.</p></div>
+          <div class="faq__item"><h3>Bisakah pelanggan membatalkan pesanan?</h3><p>Bisa, selama masih menunggu pembayaran. Setelah dibayar, hanya dapur yang bisa menolak, dan uangnya dikembalikan.</p></div>
+          <div class="faq__item"><h3>Bagaimana tenant bergabung?</h3><p>Admin kantin membuat akun tenant. Pemiliknya lalu menambah menu, jam buka, stok harian dan akun staf.</p></div>
+          <div class="faq__item"><h3>Laporan apa yang didapat tenant?</h3><p>Penjualan per menu, transaksi, refund, pesanan tidak terpenuhi dan stok harian, sebagai CSV atau PDF.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing g2m" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Pesan sebelum jam istirahat</h2><p class="t-lead">Daftar dengan nama, email dan nomor ponsel.</p></div>
+        <a class="btn btn--primary" href="/menu">Pesan makanan<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">Antrenol</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>Antrenol</a>
+          <p class="footer__lede">Pre-order makanan untuk kantin dengan banyak tenant.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Dapur</h3><ul><li><a href="#dapur">Papan dapur</a></li><li><a href="/masuk">Masuk</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Fitur</h3><ul><li><a href="#fitur">Sisa porsi</a></li><li><a href="/daftar">Daftar akun</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Langkah</h3><ul><li><a href="#cara">Tiga langkah</a></li><li><a href="#janji">Perkiraan siap</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Pertanyaan</h3><ul><li><a href="#faq">Pertanyaan umum</a></li><li><a href="mailto:halo@antrenol.example">Email tim Antrenol</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Antrenol</span>
+        <div class="socials"></div>
+        <a class="credits" href="credits.html">Photographs via Wikimedia Commons</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "Antrenol",
+  "coined": true,
+  "meaning": "antre nol: zero queue",
+  "searched": true,
+  "queries": [
+    { "query": "\"Antrenol\" food ordering app", "result": "no business, app or person with that exact name in the first results" },
+    { "query": "\"Kantinara\" aplikasi pesan makanan", "result": "rejected: close to the 'Kantin Nusantara' canteen app concept and the Cantiina canteen app" }
+  ]
+}

@@ -37,6 +37,8 @@ class Filters extends BaseFilters
         'auth'          => \App\Filters\AuthFilter::class,
         'role'          => \App\Filters\RoleFilter::class,
         'merchant'      => \App\Filters\MerchantFilter::class,
+        'spa-landing'   => \App\Filters\SpaLandingFilter::class,
+        'csrf-header'   => \App\Filters\CsrfHeaderFilter::class,
     ];
 
     /**
@@ -82,6 +84,7 @@ class Filters extends BaseFilters
         'after' => [
             // 'honeypot',
             // 'secureheaders',
+            'csrf-header', // fresh CSRF token on every response for the browser front-end
         ],
     ];
 

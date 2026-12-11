@@ -4,7 +4,8 @@ use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
 // Public catalog
-$routes->get('/', 'CatalogController::index');
+// A browser opening / gets the landing page (SpaLandingFilter); API clients get the catalog JSON.
+$routes->get('/', 'CatalogController::index', ['filter' => 'spa-landing']);
 $routes->get('tenants/(:segment)', 'CatalogController::show/$1');
 
 // Auth
@@ -107,3 +108,7 @@ $routes->group('', ['filter' => ['auth', 'role:MERCHANT,STAFF', 'merchant']], st
     $routes->post('merchant/refunds/(:num)/fail', 'Merchant\RefundController::markFailed/$1');
     $routes->post('merchant/refunds/(:num)/retry', 'Merchant\RefundController::retry/$1');
 });
+
+// Browser front-end: page navigations to any other GET path get public/app.html.
+// Keep this last. Non-HTML requests to unknown paths still end in 404.
+$routes->get('(:any)', 'SpaController::app');

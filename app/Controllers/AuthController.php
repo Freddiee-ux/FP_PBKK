@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Exceptions\AppError;
 use App\Models\UserModel;
 use App\Services\AuditLogger;
+use App\Services\MerchantService;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class AuthController extends ApiController
@@ -126,9 +127,36 @@ class AuthController extends ApiController
 
     public function me(): ResponseInterface
     {
+        $userId = (int) session()->get('user_id');
+        $role   = session()->get('role_name');
+        $db     = db_connect();
+
+        $user = $db->table('users')
+            ->select('name, email, phone')
+            ->where('id', $userId)
+            ->get()
+            ->getRowArray();
+
+        // Merchant owners and staff: the tenant they work for (for the front-end header).
+        $merchant = null;
+        if (in_array($role, ['MERCHANT', 'STAFF'], true)) {
+            $merchantId = (new MerchantService())->resolveMerchantIdForUser($userId, (string) $role);
+            if ($merchantId !== null) {
+                $merchant = $db->table('merchants')
+                    ->select('id, name, slug, stall_number, is_open')
+                    ->where('id', $merchantId)
+                    ->get()
+                    ->getRowArray();
+            }
+        }
+
         return $this->respond([
-            'user_id' => session()->get('user_id'),
-            'role'    => session()->get('role_name'),
+            'user_id'  => session()->get('user_id'),
+            'role'     => $role,
+            'name'     => $user['name'] ?? null,
+            'email'    => $user['email'] ?? null,
+            'phone'    => $user['phone'] ?? null,
+            'merchant' => $merchant ?: null,
         ]);
     }
 }
