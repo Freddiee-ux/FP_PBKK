@@ -50,6 +50,19 @@ $routes->group('admin', ['filter' => ['auth', 'role:SUPER_ADMIN']], static funct
     $routes->post('refunds/(:num)/process', 'Admin\RefundController::process/$1');
     $routes->post('refunds/(:num)/fail', 'Admin\RefundController::markFailed/$1');
     $routes->post('refunds/(:num)/retry', 'Admin\RefundController::retry/$1');
+
+    $routes->get('categories', 'Admin\CategoryController::index');
+    $routes->post('categories', 'Admin\CategoryController::create');
+    $routes->put('categories/(:num)', 'Admin\CategoryController::update/$1');
+    $routes->delete('categories/(:num)', 'Admin\CategoryController::delete/$1');
+
+    $routes->get('settings', 'Admin\SettingController::index');
+    $routes->put('settings', 'Admin\SettingController::update');
+
+    $routes->get('audit-logs', 'Admin\AuditLogController::index');
+
+    $routes->get('dashboard', 'Admin\DashboardController::index');
+    $routes->get('reports/(:segment)', 'Admin\ReportController::show/$1');
 });
 
 // Merchant only
@@ -69,6 +82,9 @@ $routes->group('merchant', ['filter' => ['auth', 'role:MERCHANT', 'merchant']], 
     $routes->put('menus/(:num)', 'Merchant\MenuController::update/$1');
     $routes->post('menus/(:num)/archive', 'Merchant\MenuController::archive/$1');
     $routes->delete('menus/(:num)', 'Merchant\MenuController::archive/$1');
+
+    $routes->get('dashboard', 'Merchant\DashboardController::index');
+    $routes->get('reports/(:segment)', 'Merchant\ReportController::show/$1');
 });
 
 // Merchant + Staff
