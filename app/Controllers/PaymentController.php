@@ -17,4 +17,13 @@ class PaymentController extends ApiController
             return $this->respond($result);
         });
     }
+
+    public function sync(string $paymentReference): ResponseInterface
+    {
+        return $this->run(function () use ($paymentReference) {
+            $result = (new PaymentService())->syncXendit((int) session()->get('user_id'), $paymentReference);
+
+            return $this->respond($result);
+        });
+    }
 }

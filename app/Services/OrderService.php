@@ -61,7 +61,7 @@ class OrderService extends BaseService
         // Sweep expired reservations before checkout transaction
         (new ExpirationService($this->db))->sweep();
 
-        return $this->transactional(function () use ($customerId, $normalized, $paymentMethod): array {
+        $result = $this->transactional(function () use ($customerId, $normalized, $paymentMethod): array {
             $now       = now_wib();
             $nowStr    = $now->toDateTimeString();
             $stockDate = $now->toDateString();
@@ -186,12 +186,13 @@ class OrderService extends BaseService
                 'created_at'    => $nowStr,
             ]);
 
-            $payRef = 'PAY-' . strtoupper(bin2hex(random_bytes(8)));
+            $payRef       = 'PAY-' . strtoupper(bin2hex(random_bytes(8)));
+            $onlineMethod = (new \Config\Payment())->activeMethod();
             $this->db->table('payments')->insert([
                 'order_id'          => $orderId,
                 'attempt_no'        => 1,
                 'payment_reference' => $payRef,
-                'method'            => $paymentMethod === 'ONLINE' ? 'SIMULATOR' : 'CASH',
+                'method'            => $paymentMethod === 'ONLINE' ? $onlineMethod : 'CASH',
                 'amount'            => number_format($totalCents / 100, 2, '.', ''),
                 'status'            => 'PENDING',
                 'expires_at'        => $expiredAt,
@@ -210,6 +211,25 @@ class OrderService extends BaseService
                 'payment' => $this->db->table('payments')->where('id', $paymentId)->get()->getRowArray(),
             ];
         }, true);
+
+        if (($result['payment']['method'] ?? '') === 'XENDIT') {
+            try {
+                $result['payment'] = (new PaymentService($this->db))->attachXenditInvoice(
+                    $result['order'],
+                    $result['payment'],
+                    $result['items']
+                );
+            } catch (\Throwable $e) {
+                try {
+                    $this->cancel($customerId, (string) $result['order']['order_code']);
+                } catch (\Throwable) {
+                    // Best-effort cleanup so stock is released when gateway creation fails
+                }
+                throw $e;
+            }
+        }
+
+        return $result;
     }
 
     /**
@@ -290,7 +310,9 @@ class OrderService extends BaseService
 
         $nowStr = now_wib()->toDateTimeString();
 
-        return $this->transactional(function () use ($order, $orderId, $customerId, $nowStr): array {
+        $xenditRefs = [];
+
+        $cancelled = $this->transactional(function () use ($order, $orderId, $customerId, $nowStr, &$xenditRefs): array {
             $this->transition($orderId, $order['status'], 'CANCELLED', $customerId, 'Dibatalkan pelanggan', ['cancelled_at' => $nowStr]);
 
             $pendingPayments = $this->db->table('payments')
@@ -307,6 +329,9 @@ class OrderService extends BaseService
                 );
                 if ($this->db->affectedRows() === 1) {
                     $audit->log('PAYMENT_STATUS_CHANGED', 'payment', (int) $p['id'], ['status' => 'PENDING'], ['status' => 'CANCELLED', 'amount' => $p['amount']], $customerId);
+                    if (($p['method'] ?? '') === 'XENDIT' && ! empty($p['gateway_reference'])) {
+                        $xenditRefs[] = (string) $p['gateway_reference'];
+                    }
                 }
             }
 
@@ -314,6 +339,15 @@ class OrderService extends BaseService
 
             return $this->db->table('orders')->where('id', $orderId)->get()->getRowArray();
         });
+
+        if ($xenditRefs !== []) {
+            $xendit = new XenditGateway();
+            foreach ($xenditRefs as $ref) {
+                $xendit->expireInvoice($ref);
+            }
+        }
+
+        return $cancelled;
     }
 
     public function advanceKitchen(int $merchantId, int $orderId, string $targetStatus, int $actorId, ?string $expectedFrom = null): array

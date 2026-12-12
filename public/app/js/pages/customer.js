@@ -67,7 +67,7 @@ export async function keranjang(ctx) {
           </div>
           <div class="stack-sm"><span class="label">Cara bayar</span>
             <div class="rcards" role="radiogroup">
-              <label class="rcard"><input type="radio" name="pm" value="ONLINE" ${method === 'ONLINE' ? 'checked' : ''}><span class="rcard__dot"></span><b>Bayar online</b><small>Simulator pembayaran, selesaikan dalam 15 menit</small><span class="rcard__side">${icon('card')}</span></label>
+              <label class="rcard"><input type="radio" name="pm" value="ONLINE" ${method === 'ONLINE' ? 'checked' : ''}><span class="rcard__dot"></span><b>Bayar online</b><small>QRIS, Virtual Account, atau e-Wallet · selesaikan dalam 15 menit</small><span class="rcard__side">${icon('card')}</span></label>
               <label class="rcard"><input type="radio" name="pm" value="CASH" ${method === 'CASH' ? 'checked' : ''}><span class="rcard__dot"></span><b>Tunai di kasir</b><small>Tunjukkan kode pesanan ke kasir tenant</small><span class="rcard__side">${icon('cash')}</span></label>
             </div>
           </div>
@@ -207,16 +207,22 @@ export async function pesananDetail(ctx) {
               const when = at && o[at] ? time(o[at]) : i === 1 && o.status === 'PROCESSING' ? 'sedang berjalan' : i === 2 && d.estimated_ready_at && idx < 3 ? `±${time(d.estimated_ready_at)}` : '';
               return html`<div class="step ${cls}"><div class="step__bar"><i></i></div><b>${label}</b><small>${when || ' '}</small></div>`;
             })}</div>
-            ${o.status === 'PENDING_PAYMENT' ? html`<div class="paybox">
+            ${o.status === 'PENDING_PAYMENT' ? (() => {
+              const isXendit = pay?.method === 'XENDIT';
+              return html`<div class="paybox">
                 <div class="ring" data-ring><svg viewBox="0 0 84 84"><circle class="bg" cx="42" cy="42" r="36"/><circle class="fg" cx="42" cy="42" r="36" stroke-dasharray="226.2" stroke-dashoffset="0"/></svg><b data-left>--:--</b></div>
-                <div><p><b>${money(o.total_amount)}</b> lewat simulator pembayaran${pay ? html` · <span class="mono">${pay.payment_reference}</span>` : ''}</p>
-                  ${pay?.status === 'FAILED' ? html`<p style="color:var(--bad);margin-top:4px">Percobaan ke-${pay.attempt_no} gagal. Buat percobaan baru untuk membayar.</p>` : ''}
+                <div><p><b>${money(o.total_amount)}</b> ${isXendit ? 'lewat Xendit (QRIS / VA / e-Wallet)' : 'lewat simulator pembayaran'}${pay ? html` · <span class="mono">${pay.payment_reference}</span>` : ''}</p>
+                  ${pay?.status === 'FAILED' ? html`<p style="color:var(--bad);margin-top:4px">Percobaan ke-${pay.attempt_no} gagal${pay.failure_reason ? ` (${pay.failure_reason})` : ''}. Buat percobaan baru untuk membayar.</p>` : ''}
                   <div class="paybox__acts">
-                    ${pay?.status === 'PENDING' ? html`<button class="btn btn--primary" type="button" data-act="pay"><span>${icon('card')}Bayar sekarang</span></button><button class="btn btn--ghost" type="button" data-act="fail"><span>Simulasikan gagal</span></button>`
+                    ${pay?.status === 'PENDING'
+                      ? (isXendit && pay.payment_url
+                        ? html`<a class="btn btn--primary" href="${pay.payment_url}" target="_blank" rel="noopener noreferrer">${icon('card')}Bayar lewat Xendit</a><button class="btn btn--ghost" type="button" data-act="syncpay"><span>${icon('refresh')}Cek status bayar</span></button>`
+                        : html`<button class="btn btn--primary" type="button" data-act="pay"><span>${icon('card')}Bayar sekarang</span></button><button class="btn btn--ghost" type="button" data-act="fail"><span>Simulasikan gagal</span></button>`)
                       : html`<button class="btn btn--primary" type="button" data-act="retrypay"><span>${icon('refresh')}Coba bayar lagi</span></button>`}
                     <button class="btn btn--danger" type="button" data-act="cancel"><span>Batalkan</span></button>
                   </div></div>
-              </div>` : ''}
+              </div>`;
+            })() : ''}
             ${o.status === 'PENDING_CASH_CONFIRMATION' ? html`<div class="paybox">
                 <div class="ring" data-ring><svg viewBox="0 0 84 84"><circle class="bg" cx="42" cy="42" r="36"/><circle class="fg" cx="42" cy="42" r="36" stroke-dasharray="226.2" stroke-dashoffset="0"/></svg><b data-left>--:--</b></div>
                 <div><small class="muted">Kode pesanan untuk kasir</small><div class="pick__code" style="font-size:clamp(22px,2vw + 12px,30px);letter-spacing:.06em">${o.order_code}</div>
@@ -288,6 +294,11 @@ export async function pesananDetail(ctx) {
   const offs = [
     on(root, 'click', '[data-act="pay"]', (b) => act(b, () => api.post(`pay/${pay().payment_reference}/simulate`, { action: 'PAY' }), ['Pembayaran berhasil', 'Pesanan masuk antrean dapur.'])),
     on(root, 'click', '[data-act="fail"]', (b) => act(b, () => api.post(`pay/${pay().payment_reference}/simulate`, { action: 'FAIL' }), ['Pembayaran gagal', 'Kamu bisa mencoba lagi sebelum waktunya habis.'])),
+    on(root, 'click', '[data-act="syncpay"]', (b) => act(b, async () => {
+      const res = await api.post(`pay/${pay().payment_reference}/sync`);
+      if (res?.order?.status === 'PAID') toast('Pembayaran terkonfirmasi', { text: 'Pesanan masuk antrean dapur.' });
+      else toast('Status diperbarui', { text: `Status di Xendit: ${res?.gateway_status || 'PENDING'}` });
+    })),
     on(root, 'click', '[data-act="retrypay"]', (b) => act(b, () => api.post(`orders/${encodeURIComponent(code)}/payments`), ['Percobaan bayar baru dibuat', 'Lanjutkan pembayaran.'])),
     on(root, 'click', '[data-act="cancel"]', async (b) => {
       if (!(await confirmBox({ title: 'Batalkan pesanan?', text: 'Porsi yang disimpan untukmu akan dilepas ke stok.', ok: 'Batalkan pesanan', danger: true }))) return;
@@ -295,7 +306,16 @@ export async function pesananDetail(ctx) {
     }),
     on(root, 'click', '[data-act="retry"]', () => refresh().catch(() => {})),
   ];
-  try { await loadCatalog(); await refresh(); }
+  try {
+    await loadCatalog();
+    await refresh();
+    const qPay = new URLSearchParams(location.search).get('payment');
+    const latest = pay();
+    if (qPay && d?.order?.status === 'PENDING_PAYMENT' && latest?.method === 'XENDIT' && latest?.status === 'PENDING') {
+      await api.post(`pay/${latest.payment_reference}/sync`).catch(() => {});
+      await refresh();
+    }
+  }
   catch (e) { mount(root, html`<div class="page">${errorBox(e, e.status !== 404)}<p style="margin-top:16px"><a class="link" href="pesanan">Kembali ke pesanan</a></p></div>`); }
   const stop = poll(async () => { if (d && ACTIVE.includes(d.order.status)) await refresh(); }, 4000);
   return () => { stop(); clearInterval(tick); offs.forEach((f) => f()); };

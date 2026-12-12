@@ -67,3 +67,18 @@
 #--------------------------------------------------------------------
 
 # logger.threshold = 4
+
+#--------------------------------------------------------------------
+# PAYMENT GATEWAY
+#--------------------------------------------------------------------
+
+# payment.driver = xendit
+# payment.hmacSecret = dev-secret
+
+# Xendit (https://dashboard.xendit.co/settings/developers)
+# xendit.secretKey = xnd_development_xxx
+# xendit.webhookToken = your_callback_verification_token
+# xendit.apiBaseUrl = https://api.xendit.co
+# xendit.successRedirectUrl =
+# xendit.failureRedirectUrl =
+

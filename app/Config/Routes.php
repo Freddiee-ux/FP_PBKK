@@ -17,6 +17,7 @@ $routes->get('me', 'AuthController::me', ['filter' => 'auth']);
 
 // Payment webhook (CSRF excluded in Config\Filters)
 $routes->post('webhooks/payment', 'WebhookController::payment');
+$routes->post('webhooks/xendit', 'WebhookController::xendit');
 
 // Customer
 $routes->group('', ['filter' => ['auth', 'role:CUSTOMER']], static function (RouteCollection $routes) {
@@ -28,6 +29,7 @@ $routes->group('', ['filter' => ['auth', 'role:CUSTOMER']], static function (Rou
 
     $routes->post('checkout', 'CheckoutController::checkout');
     $routes->post('pay/(:segment)/simulate', 'PaymentController::simulate/$1');
+    $routes->post('pay/(:segment)/sync', 'PaymentController::sync/$1');
 
     $routes->get('orders', 'Customer\OrderController::index');
     $routes->get('orders/(:segment)', 'Customer\OrderController::show/$1');

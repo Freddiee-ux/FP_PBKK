@@ -45,7 +45,7 @@ class RefundService extends BaseService
             ->select('r.*, p.method AS payment_method, o.order_code, o.merchant_id')
             ->join('payments p', 'p.id = r.payment_id')
             ->join('orders o', 'o.id = r.order_id')
-            ->where('p.method', 'SIMULATOR')
+            ->where('p.method !=', 'CASH')
             ->orderBy('r.id', 'DESC')
             ->get()
             ->getResultArray();
@@ -188,7 +188,7 @@ class RefundService extends BaseService
             if ((int) $row['merchant_id'] !== (int) $actorMerchantId) {
                 throw new AppError('Refund tidak ditemukan', 404);
             }
-            if ($row['payment_method'] === 'SIMULATOR') {
+            if ($row['payment_method'] !== 'CASH') {
                 throw new AppError('Refund pembayaran online hanya diproses oleh Super Admin', 403);
             }
             return $row;

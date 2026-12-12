@@ -15,4 +15,13 @@ class WebhookController extends ApiController
 
         return $this->respond($res['body'], $res['code']);
     }
+
+    public function xendit(): ResponseInterface
+    {
+        $rawBody = (string) $this->request->getBody();
+        $token   = $this->request->getHeaderLine('X-Callback-Token');
+        $res     = (new PaymentService())->handleXenditCallback($rawBody, $token !== '' ? $token : null);
+
+        return $this->respond($res['body'], $res['code']);
+    }
 }
