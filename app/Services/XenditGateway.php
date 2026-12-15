@@ -42,7 +42,8 @@ class XenditGateway
         $duration  = max(60, $expiresAt->getTimestamp() - $now->getTimestamp());
 
         $orderCode  = (string) $order['order_code'];
-        $base       = rtrim(base_url(), '/');
+        $frontend   = trim((string) env('FRONTEND_URL', ''));
+        $base       = rtrim($frontend !== '' ? $frontend : base_url(), '/');
         $successUrl = $this->config->xenditSuccessRedirectUrl !== ''
             ? $this->config->xenditSuccessRedirectUrl
             : "{$base}/pesanan/" . rawurlencode($orderCode) . '?payment=success';

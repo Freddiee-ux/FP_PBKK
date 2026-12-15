@@ -43,13 +43,28 @@ class Payment extends BaseConfig
     {
         parent::__construct();
 
-        $this->driver                   = strtolower(trim((string) env('payment.driver', $this->driver)));
-        $this->hmacSecret               = (string) env('payment.hmacSecret', $this->hmacSecret);
-        $this->xenditSecretKey          = trim((string) env('xendit.secretKey', $this->xenditSecretKey));
-        $this->xenditWebhookToken       = trim((string) env('xendit.webhookToken', $this->xenditWebhookToken));
-        $this->xenditApiBaseUrl         = rtrim(trim((string) env('xendit.apiBaseUrl', $this->xenditApiBaseUrl)), '/');
-        $this->xenditSuccessRedirectUrl = trim((string) env('xendit.successRedirectUrl', $this->xenditSuccessRedirectUrl));
-        $this->xenditFailureRedirectUrl = trim((string) env('xendit.failureRedirectUrl', $this->xenditFailureRedirectUrl));
+        $this->driver                   = strtolower($this->firstEnv(['payment.driver', 'payment_driver', 'PAYMENT_DRIVER'], $this->driver));
+        $this->hmacSecret               = $this->firstEnv(['payment.hmacSecret', 'payment_hmacSecret', 'PAYMENT_HMAC_SECRET'], $this->hmacSecret);
+        $this->xenditSecretKey          = $this->firstEnv(['xendit.secretKey', 'xendit_secretKey', 'XENDIT_SECRET_KEY'], $this->xenditSecretKey);
+        $this->xenditWebhookToken       = $this->firstEnv(['xendit.webhookToken', 'xendit_webhookToken', 'XENDIT_WEBHOOK_TOKEN'], $this->xenditWebhookToken);
+        $this->xenditApiBaseUrl         = rtrim($this->firstEnv(['xendit.apiBaseUrl', 'xendit_apiBaseUrl', 'XENDIT_API_BASE_URL'], $this->xenditApiBaseUrl), '/');
+        $this->xenditSuccessRedirectUrl = $this->firstEnv(['xendit.successRedirectUrl', 'xendit_successRedirectUrl', 'XENDIT_SUCCESS_REDIRECT_URL'], $this->xenditSuccessRedirectUrl);
+        $this->xenditFailureRedirectUrl = $this->firstEnv(['xendit.failureRedirectUrl', 'xendit_failureRedirectUrl', 'XENDIT_FAILURE_REDIRECT_URL'], $this->xenditFailureRedirectUrl);
+    }
+
+    /**
+     * @param list<string> $keys
+     */
+    private function firstEnv(array $keys, string $default): string
+    {
+        foreach ($keys as $key) {
+            $val = env($key);
+            if ($val !== null && trim((string) $val) !== '') {
+                return trim((string) $val);
+            }
+        }
+
+        return $default;
     }
 
     public function activeMethod(): string

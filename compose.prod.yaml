@@ -28,7 +28,14 @@ services:
       database_default_username: foodorder
       database_default_password: "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env.docker}"
       payment_driver: "${PAYMENT_DRIVER:-simulator}"
+      PAYMENT_DRIVER: "${PAYMENT_DRIVER:-simulator}"
       payment_hmacSecret: "${PAYMENT_HMAC_SECRET:?Set PAYMENT_HMAC_SECRET in .env.docker}"
+      PAYMENT_HMAC_SECRET: "${PAYMENT_HMAC_SECRET:?Set PAYMENT_HMAC_SECRET in .env.docker}"
+      XENDIT_SECRET_KEY: "${XENDIT_SECRET_KEY:-}"
+      XENDIT_WEBHOOK_TOKEN: "${XENDIT_WEBHOOK_TOKEN:-}"
+      XENDIT_API_BASE_URL: "${XENDIT_API_BASE_URL:-https://api.xendit.co}"
+      XENDIT_SUCCESS_REDIRECT_URL: "${XENDIT_SUCCESS_REDIRECT_URL:-}"
+      XENDIT_FAILURE_REDIRECT_URL: "${XENDIT_FAILURE_REDIRECT_URL:-}"
     volumes:
       - app_uploads:/var/www/html/public/uploads
     depends_on:
