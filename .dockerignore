@@ -1,0 +1,10 @@
+**
+!app/
+!app/**
+!public/
+!public/**
+!composer.json
+!composer.lock
+!spark
+**/.env
+**/.env.*

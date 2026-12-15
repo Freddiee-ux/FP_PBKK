@@ -23,6 +23,15 @@ class SpaController extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
+        $frontendUrl = env('FRONTEND_URL');
+        if (is_string($frontendUrl) && trim($frontendUrl) !== '') {
+            $path  = ltrim($this->request->getUri()->getPath(), '/');
+            $query = $this->request->getUri()->getQuery();
+            $target = rtrim(trim($frontendUrl), '/') . '/' . $path . ($query !== '' ? '?' . $query : '');
+
+            return redirect()->to($target);
+        }
+
         return self::htmlResponse(FCPATH . 'app.html');
     }
 
@@ -56,8 +65,8 @@ class SpaController extends BaseController
         $base  = rtrim(base_url('/'), '/') . '/';
         $token = csrf_hash();
         $html  = str_replace(
-            ['{{BASE_HREF}}', '{{CSRF_TOKEN}}', '{{CSRF_HEADER}}'],
-            [esc($base, 'attr'), esc($token, 'attr'), esc(config('Security')->headerName, 'attr')],
+            ['{{BASE_HREF}}', '{{API_BASE}}', '{{CSRF_TOKEN}}', '{{CSRF_HEADER}}'],
+            [esc($base, 'attr'), '', esc($token, 'attr'), esc(config('Security')->headerName, 'attr')],
             $html,
         );
 

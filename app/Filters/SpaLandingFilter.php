@@ -20,6 +20,11 @@ class SpaLandingFilter implements FilterInterface
             return null;
         }
 
+        $frontendUrl = env('FRONTEND_URL');
+        if (is_string($frontendUrl) && trim($frontendUrl) !== '') {
+            return redirect()->to(rtrim(trim($frontendUrl), '/') . '/');
+        }
+
         return SpaController::htmlResponse(FCPATH . 'landing.html');
     }
 

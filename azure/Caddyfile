@@ -1,0 +1,3 @@
+antrenol.malaysiawest.cloudapp.azure.com {
+    reverse_proxy app:80
+}

@@ -193,6 +193,14 @@ class Database extends Config
     {
         parent::__construct();
 
+        $ca = env('DB_SSL_CA');
+        if (is_string($ca) && $ca !== '') {
+            $this->default['encrypt'] = [
+                'ssl_ca'     => $ca,
+                'ssl_verify' => true,
+            ];
+        }
+
         // Ensure that we always set the database group to 'tests' if
         // we are currently running an automated test suite, so that
         // we don't overwrite live data on accident.

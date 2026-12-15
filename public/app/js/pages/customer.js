@@ -1,5 +1,5 @@
 // Customer pages: cart and checkout, order list, the live order screen.
-import { api, url } from '../api.js';
+import { api, apiUrl, url } from '../api.js';
 import {
   html, icon, mount, on, $, $$, money, toast, toastError, confirmBox, dishImg, dishPhoto, clean, initials, empty, skeleton,
   errorBox, stagger, busy, chip, time, ago, dateTime, mmss, toDate, confetti, poll, statusLabel, phead,
@@ -9,7 +9,7 @@ import { state, sub, loadCatalog, loadCart, cartLines, cartCount, cartTotal, car
 const ACTIVE = ['PENDING_PAYMENT', 'PENDING_CASH_CONFIRMATION', 'PAID', 'PROCESSING', 'READY'];
 const tenantPic = (t) => {
   const first = state.catalog?.menus.find((m) => Number(m.merchant_id) === Number(t?.id));
-  const src = t?.logo ? url(t.logo) : dishPhoto(first, 128);
+  const src = t?.logo ? apiUrl(t.logo) : dishPhoto(first, 128);
   return src ? html`<img src="${src}" alt="" loading="lazy">` : initials(clean(t?.name));
 };
 
@@ -232,7 +232,7 @@ export async function pesananDetail(ctx) {
             ${d.pickup && ['PAID', 'PROCESSING', 'READY', 'COMPLETED'].includes(o.status) ? html`<div class="pick ${d.pickup.status === 'USED' ? 'is-used' : ''}">
                 <div><small>${d.pickup.status === 'USED' ? `Kode sudah dipakai ${time(d.pickup.used_at)}` : 'Kode ambil, tunjukkan di kios'}</small>
                   <div class="pick__code" aria-label="Kode ambil ${d.pickup.code}">${[...d.pickup.code].map((c, i) => html`<span style="--i:${i}">${c}</span>`)}</div></div>
-                ${d.pickup.status !== 'USED' ? html`<div class="pick__qr"><img src="${url(`orders/${encodeURIComponent(code)}/qr.svg`)}" alt="QR kode ambil ${d.pickup.code}" width="116" height="116"></div>` : ''}
+                ${d.pickup.status !== 'USED' ? html`<div class="pick__qr"><img src="${apiUrl(`orders/${encodeURIComponent(code)}/qr.svg`)}" alt="QR kode ambil ${d.pickup.code}" width="116" height="116"></div>` : ''}
               </div>` : ''}
             ${bad && t ? html`<p style="margin-top:20px"><a class="btn btn--tonal" href="kios/${t.slug}">${icon('bowl')}Pesan lagi dari ${clean(t.name)}</a></p>` : ''}
           </section>

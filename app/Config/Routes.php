@@ -3,6 +3,9 @@
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
+// CORS preflight catch-all
+$routes->options('(:any)', static fn () => service('response')->setStatusCode(204));
+
 // Public catalog
 // A browser opening / gets the landing page (SpaLandingFilter); API clients get the catalog JSON.
 $routes->get('/', 'CatalogController::index', ['filter' => 'spa-landing']);

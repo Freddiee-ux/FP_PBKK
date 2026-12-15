@@ -1,0 +1,57 @@
+name: Deploy Production
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy-frontend:
+    name: Deploy Frontend (Azure SWA)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build static frontend
+        run: bash scripts/build-frontend.sh "https://antrenol.malaysiawest.cloudapp.azure.com/" "build/frontend"
+
+      - name: Deploy to Azure Static Web Apps
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: "upload"
+          app_location: "build/frontend"
+          skip_app_build: true
+
+  deploy-backend:
+    name: Deploy Backend (Azure VM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure SSH
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H antrenol.malaysiawest.cloudapp.azure.com >> ~/.ssh/known_hosts
+
+      - name: Sync backend files to Azure VM
+        run: |
+          rsync -az --delete -e "ssh -i ~/.ssh/deploy_key" app/ ferdi@antrenol.malaysiawest.cloudapp.azure.com:/home/ferdi/fp-pbkk/app/
+          rsync -az --delete --exclude='uploads/' -e "ssh -i ~/.ssh/deploy_key" public/ ferdi@antrenol.malaysiawest.cloudapp.azure.com:/home/ferdi/fp-pbkk/public/
+          rsync -az --delete -e "ssh -i ~/.ssh/deploy_key" azure/ ferdi@antrenol.malaysiawest.cloudapp.azure.com:/home/ferdi/fp-pbkk/azure/
+          scp -i ~/.ssh/deploy_key Dockerfile .dockerignore compose.prod.yaml composer.json composer.lock spark ferdi@antrenol.malaysiawest.cloudapp.azure.com:/home/ferdi/fp-pbkk/
+
+      - name: Rebuild and restart backend containers
+        run: |
+          ssh -i ~/.ssh/deploy_key ferdi@antrenol.malaysiawest.cloudapp.azure.com \
+            "cd /home/ferdi/fp-pbkk && docker compose -f compose.prod.yaml --env-file .env.docker up -d --build --remove-orphans"

@@ -1,5 +1,5 @@
 // Tenant owner pages: summary, menus, staff, profile and opening hours, reports.
-import { api, url } from '../api.js';
+import { api, apiUrl } from '../api.js';
 import {
   html, icon, mount, on, $, $$, money, int, toast, toastError, confirmBox, modal, clean, empty, skeleton, errorBox, stagger, busy,
   chip, dateTime, phead, avatar, fieldErrors, formData, dishImg, countAll, growBars, poll, statusLabel, ago,
@@ -87,7 +87,7 @@ export async function menu(ctx) {
     const md = modal({
       title: m ? `Ubah ${clean(m.name)}` : 'Tambah menu', wide: true,
       body: html`<form class="form-grid" data-menu-form novalidate>
-        <label class="photo-drop full" data-drop>${m?.photo ? html`<img src="${url(m.photo)}" alt="">` : ''}<span>${icon('image')}</span><span>Tarik foto ke sini atau pilih file · JPG, PNG, WEBP, maks 2 MB</span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-label="Foto menu"></label>
+        <label class="photo-drop full" data-drop>${m?.photo ? html`<img src="${apiUrl(m.photo)}" alt="">` : ''}<span>${icon('image')}</span><span>Tarik foto ke sini atau pilih file · JPG, PNG, WEBP, maks 2 MB</span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-label="Foto menu"></label>
         <div class="field full"><label for="m-name">Nama menu</label><input class="input" id="m-name" name="name" required maxlength="120" value="${m?.name || ''}" autofocus></div>
         <div class="field"><label for="m-cat">Kategori</label><select class="select" id="m-cat" name="category_id" required>${cats.map((c) => html`<option value="${c.id}" ${Number(m?.category_id) === Number(c.id) ? 'selected' : ''}>${c.name}</option>`)}</select></div>
         <div class="field"><label for="m-price">Harga (Rp)</label><input class="input num" id="m-price" name="price" type="number" min="0" step="500" required value="${m ? Number(m.price) : ''}"></div>

@@ -1,0 +1,44 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${APP_PORT:-8081}:80"
+    environment:
+      CI_ENVIRONMENT: production
+      app_baseURL: "http://127.0.0.1:${APP_PORT:-8081}/"
+      database_default_hostname: db
+      database_default_database: foodorder
+      database_default_username: foodorder
+      database_default_password: "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env.docker}"
+      payment_driver: simulator
+      payment_hmacSecret: "${PAYMENT_HMAC_SECRET:?Set PAYMENT_HMAC_SECRET in .env.docker}"
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      - sh
+      - -ec
+      - |
+        runuser -u www-data -- php spark migrate --no-header
+        runuser -u www-data -- php spark db:seed RoleSeeder --no-header
+        runuser -u www-data -- php spark db:seed SettingsSeeder --no-header
+        runuser -u www-data -- php spark db:seed CategorySeeder --no-header
+        exec apache2-foreground
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: foodorder
+      MYSQL_USER: foodorder
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env.docker}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env.docker}"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD-SHELL', 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=tcp -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  mysql_data:

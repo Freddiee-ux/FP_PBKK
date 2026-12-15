@@ -77,11 +77,13 @@ class Filters extends BaseFilters
      */
     public array $globals = [
         'before' => [
+            'cors',
             // 'honeypot',
             'csrf' => ['except' => ['webhooks/*']],
             // 'invalidchars',
         ],
         'after' => [
+            'cors',
             // 'honeypot',
             // 'secureheaders',
             'csrf-header', // fresh CSRF token on every response for the browser front-end

@@ -1,5 +1,5 @@
 // Small UI kit: safe templating, icons, formatting, toasts, modals and the motion helpers.
-import { url } from './api.js';
+import { apiUrl, url } from './api.js';
 
 /* ---------------------------------------------------------------- templating */
 export class Raw { constructor(s) { this.s = String(s); } toString() { return this.s; } }
@@ -138,7 +138,7 @@ const PHOTOS = [
   [/nasi|campur|rames|ayam/i, 'f155853463'], [/teh|tea/i, 'f98884869'], [/jeruk|es |jus|minum|kopi|susu/i, 'f1752757'],
 ];
 export function dishPhoto(menu, size = 500) {
-  if (menu?.photo) return url(menu.photo);
+  if (menu?.photo) return apiUrl(menu.photo);
   const name = `${menu?.name || menu?.menu_name || ''} ${menu?.category_name || ''}`;
   const hit = PHOTOS.find(([re]) => re.test(name));
   if (!hit) return null;

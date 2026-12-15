@@ -1,5 +1,5 @@
 // Public pages: the menu catalog, a tenant's page, sign in and sign up.
-import { api, ApiError, url } from '../api.js';
+import { api, ApiError, apiUrl, url } from '../api.js';
 import {
   html, raw, icon, mount, on, $, $$, money, int, toast, toastError, confirmBox, dishImg, dishPhoto, clean, initials,
   empty, skeleton, errorBox, flyTo, stagger, busy, fieldErrors, formData, shake, chip, time,
@@ -116,7 +116,7 @@ export async function menu(ctx) {
       <div class="sec-head enter"><h2>Tenant</h2><span class="chip chip--ok">${openCount} buka sekarang</span><span class="sp"></span></div>
       <div class="tenants stagger">${data.tenants.map((t, i) => {
         const first = data.menus.find((m) => Number(m.merchant_id) === Number(t.id));
-        const src = t.logo ? url(t.logo) : dishPhoto(first, 128);
+        const src = t.logo ? apiUrl(t.logo) : dishPhoto(first, 128);
         return html`<a class="card tenant" href="kios/${t.slug}" ${stagger(i)}>
           <span class="tenant__logo">${src ? html`<img src="${src}" alt="" loading="lazy">` : initials(clean(t.name))}</span>
           <b>${clean(t.name)}</b>
@@ -173,7 +173,7 @@ export async function kios(ctx) {
     menus.forEach((m) => { const c = state.catalog?.menus.find((x) => Number(x.id) === Number(m.id)); if (!c && state.catalog) state.catalog.menus.push(m); });
     const groups = [...new Set(menus.map((m) => m.category_name))];
     const first = menus[0];
-    const src = t.logo ? url(t.logo) : dishPhoto(first, 128);
+    const src = t.logo ? apiUrl(t.logo) : dishPhoto(first, 128);
     mount(root, html`<div class="page">
       <a class="crumb enter" href="menu">${icon('arrowL')} Semua tenant</a>
       <section class="card tenant-hero enter" style="margin-top:12px">

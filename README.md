@@ -1,5 +1,29 @@
 # CodeIgniter 4 Application Starter
 
+## Menjalankan FP_PBKK dengan Docker
+
+Buka Docker Desktop. Di PowerShell, dari root proyek, buat `.env.docker` sekali untuk menyimpan kredensial lokal.
+
+```powershell
+if (-not (Test-Path .env.docker)) {
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try {
+        'MYSQL_PASSWORD', 'MYSQL_ROOT_PASSWORD', 'PAYMENT_HMAC_SECRET' | ForEach-Object {
+            $bytes = New-Object byte[] 32
+            $rng.GetBytes($bytes)
+            "$_=$([BitConverter]::ToString($bytes).Replace('-', ''))"
+        } | Set-Content -Encoding ascii .env.docker
+    } finally {
+        $rng.Dispose()
+    }
+}
+docker compose --env-file .env.docker up -d --build
+```
+
+Buka <http://127.0.0.1:8081/>. Migrasi, role, pengaturan, dan kategori dasar disiapkan otomatis. Untuk mengisi data contoh di database lokal ini, jalankan `docker compose --env-file .env.docker exec --user www-data app php spark db:seed DatabaseSeeder`. Seeder tersebut membuat akun dengan password bawaan, jadi gunakan hanya untuk demo lokal.
+
+Jalankan `docker compose --env-file .env.docker down` untuk menghentikan layanan. Data MySQL tersimpan di volume `mysql_data`. Jika port 8081 sudah dipakai, tambahkan `APP_PORT=8082` ke `.env.docker` dan buka URL dengan port baru.
+
 ## What is CodeIgniter?
 
 CodeIgniter is a PHP full-stack web framework that is light, fast, flexible and secure.

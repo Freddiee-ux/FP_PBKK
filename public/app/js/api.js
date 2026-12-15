@@ -11,7 +11,12 @@ const csrfHeader = meta('csrf-header') && !meta('csrf-header').startsWith('{{') 
 if (csrfToken.startsWith('{{')) csrfToken = '';
 
 export const BASE = document.baseURI;
+const rawApiBase = meta('api-base');
+export const API_BASE = rawApiBase && !rawApiBase.startsWith('{{')
+  ? new URL(rawApiBase.replace(/\/?$/, '/'), BASE).toString()
+  : BASE;
 export const url = (path) => new URL(String(path).replace(/^\//, ''), BASE).toString();
+export const apiUrl = (path) => new URL(String(path).replace(/^\//, ''), API_BASE).toString();
 export const appPath = (full) => {
   const base = new URL(BASE).pathname;
   const p = new URL(full, BASE).pathname;
@@ -33,7 +38,7 @@ export const onUnauthorized = (fn) => listeners.add(fn);
 let queue = Promise.resolve();
 
 async function send(path, { method = 'GET', body, form, query, signal } = {}) {
-  let target = url(path);
+  let target = apiUrl(path);
   if (query) {
     const u = new URL(target);
     Object.entries(query).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') u.searchParams.set(k, v); });
@@ -48,7 +53,7 @@ async function send(path, { method = 'GET', body, form, query, signal } = {}) {
 
   let res;
   try {
-    res = await fetch(target, { method, headers, body: payload, credentials: 'same-origin', signal });
+    res = await fetch(target, { method, headers, body: payload, credentials: 'include', signal });
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     throw new ApiError(0, 'Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.');
@@ -85,13 +90,16 @@ export function api(path, opts = {}) {
   if (method === 'GET') return send(path, { ...opts, method });
   // A 403 that is not JSON is CodeIgniter's CSRF refusal (a stale token, e.g. after another tab
   // posted): fetch the current token from a public GET and try once more.
-  const run = () => send(path, { ...opts, method }).catch(async (e) => {
-    if (!(e instanceof ApiError) || e.status !== 403 || e.data?.errors || opts.form) throw e;
-    if (e.data && e.data.message && e.data.message !== 'Akses ditolak. Muat ulang halaman lalu coba lagi.') throw e;
-    csrfToken = '';
-    await send('login', { method: 'GET' });
-    return send(path, { ...opts, method });
-  });
+  const run = async () => {
+    if (!csrfToken) await send('login', { method: 'GET' });
+    return send(path, { ...opts, method }).catch(async (e) => {
+      if (!(e instanceof ApiError) || e.status !== 403 || e.data?.errors || opts.form) throw e;
+      if (e.data && e.data.message && e.data.message !== 'Akses ditolak. Muat ulang halaman lalu coba lagi.') throw e;
+      csrfToken = '';
+      await send('login', { method: 'GET' });
+      return send(path, { ...opts, method });
+    });
+  };
   const p = queue.then(run, run);
   queue = p.catch(() => {});
   return p;
@@ -105,9 +113,9 @@ api.form = (path, form, method = 'POST') => api(path, { method, form });
 
 // Download a report (CSV/PDF) through fetch so the session cookie and errors are handled.
 export async function download(path, query, fallbackName) {
-  const u = new URL(url(path));
+  const u = new URL(apiUrl(path));
   Object.entries(query || {}).forEach(([k, v]) => { if (v) u.searchParams.set(k, v); });
-  const res = await fetch(u, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+  const res = await fetch(u, { credentials: 'include', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
   if (res.redirected && /\/login\/?$/.test(new URL(res.url).pathname)) throw new ApiError(401, 'Sesi berakhir. Silakan masuk lagi.');
   if (!res.ok) {
     let msg = `Server menjawab ${res.status}`;

@@ -102,4 +102,25 @@ class Cors extends BaseConfig
          */
         'maxAge' => 7200,
     ];
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        $origins = env('CORS_ALLOWED_ORIGINS');
+        if (is_string($origins) && trim($origins) !== '') {
+            $parsed = array_values(array_filter(array_map(
+                static fn (string $o): string => rtrim(trim($o), '/'),
+                explode(',', $origins)
+            )));
+
+            if ($parsed !== []) {
+                $this->default['allowedOrigins']      = $parsed;
+                $this->default['supportsCredentials'] = true;
+                $this->default['allowedHeaders']      = ['Content-Type', 'Accept', 'X-Requested-With', 'X-CSRF-TOKEN'];
+                $this->default['exposedHeaders']      = ['X-CSRF-TOKEN', 'Content-Disposition'];
+                $this->default['allowedMethods']      = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
+            }
+        }
+    }
 }
